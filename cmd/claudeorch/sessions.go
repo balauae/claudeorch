@@ -68,7 +68,7 @@ func newSessionsListCmd() *cobra.Command {
 		Short: "List all conversations, most recent first.",
 		Example: `  corch sessions list
   corch sessions list --limit 50
-  corch sessions list --profile trax
+  corch sessions list --profile work
   corch sessions list --dir ~/dev/basement`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

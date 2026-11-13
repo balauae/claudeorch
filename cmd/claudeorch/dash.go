@@ -1267,7 +1267,7 @@ var cmdPaletteCommands = []struct {
 	{"activity", "Switch to Activity view"},
 	{"history", "Browse all past conversations"},
 	{"help", "Show keybindings"},
-	{"swap", "Swap active profile (e.g. :swap trax)"},
+	{"swap", "Swap active profile (e.g. :swap work)"},
 	{"refresh", "Force refresh all data"},
 }
 
@@ -2813,7 +2813,7 @@ func (m dashModel) renderHistory() string {
 	profileColors := map[string]lipgloss.Style{
 		"(live)":      lipgloss.NewStyle().Foreground(brandGreen),
 		"bala":        lipgloss.NewStyle().Foreground(brandCyan),
-		"trax":        lipgloss.NewStyle().Foreground(brandMagenta),
+		"form2":       lipgloss.NewStyle().Foreground(brandMagenta),
 		"form":        lipgloss.NewStyle().Foreground(brandYellow),
 		"claude-corp": lipgloss.NewStyle().Foreground(brandOrange),
 	}
