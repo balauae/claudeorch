@@ -78,6 +78,9 @@ Use --foreground to run in the current terminal (useful for debugging).`,
 }
 
 func runWatchStart(cmd *cobra.Command, interval time.Duration, foreground bool) error {
+	if interval < time.Second {
+		return fmt.Errorf("--interval must be at least 1 second")
+	}
 	if err := mux.EnsureTmux(); err != nil {
 		return err
 	}
@@ -151,6 +154,7 @@ func daemonize(cmd *cobra.Command, interval time.Duration) error {
 		Dir:   "/",
 		Env:   os.Environ(),
 		Files: []*os.File{os.Stdin, nil, nil}, // detach stdout/stderr
+		Sys:   detachedSysProcAttr(),          // own session, survives the terminal
 	}
 
 	proc, err := os.StartProcess(exe, args, attr)

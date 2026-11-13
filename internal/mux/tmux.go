@@ -57,14 +57,19 @@ type Window struct {
 	CWD   string
 }
 
+// exact turns a tmux session name into a target that matches that session
+// only. A bare "-t co-work" is a prefix match and would also hit
+// "co-workspace", so 'mux stop work' could kill another session's windows.
+func exact(tmuxName string) string { return "=" + tmuxName }
+
 // SessionExists checks whether a tmux session exists.
 func SessionExists(name string) bool {
-	return exec.Command("tmux", "has-session", "-t", SessionName(name)).Run() == nil
+	return exec.Command("tmux", "has-session", "-t", exact(SessionName(name))).Run() == nil
 }
 
 // GetProfile reads the CLAUDEORCH_PROFILE env var from a tmux session.
 func GetProfile(sessionName string) (string, error) {
-	out, err := tmuxOutput("show-environment", "-t", SessionName(sessionName), ProfileEnv)
+	out, err := tmuxOutput("show-environment", "-t", exact(SessionName(sessionName)), ProfileEnv)
 	if err != nil {
 		return "", fmt.Errorf("no profile set for session %q", sessionName)
 	}
@@ -82,7 +87,7 @@ func CreateSession(name, profile, windowName, shellCmd string) error {
 	if err := tmuxRun("new-session", "-d", "-s", tmuxName, "-n", windowName, shellCmd); err != nil {
 		return fmt.Errorf("create session: %w", err)
 	}
-	if err := tmuxRun("set-environment", "-t", tmuxName, ProfileEnv, profile); err != nil {
+	if err := tmuxRun("set-environment", "-t", exact(tmuxName), ProfileEnv, profile); err != nil {
 		return fmt.Errorf("set profile env: %w", err)
 	}
 	return nil
@@ -90,12 +95,12 @@ func CreateSession(name, profile, windowName, shellCmd string) error {
 
 // AddWindow adds a new window to an existing session.
 func AddWindow(sessionName, windowName, shellCmd string) error {
-	return tmuxRun("new-window", "-t", SessionName(sessionName), "-n", windowName, shellCmd)
+	return tmuxRun("new-window", "-t", exact(SessionName(sessionName))+":", "-n", windowName, shellCmd)
 }
 
 // SelectWindow selects a window by index.
 func SelectWindow(sessionName string, index int) error {
-	return tmuxRun("select-window", "-t", fmt.Sprintf("%s:%d", SessionName(sessionName), index))
+	return tmuxRun("select-window", "-t", fmt.Sprintf("%s:%d", exact(SessionName(sessionName)), index))
 }
 
 // ListSessions returns all claudeorch tmux sessions.
@@ -134,7 +139,7 @@ func ListSessions() ([]Session, error) {
 }
 
 func listWindows(tmuxSession string) ([]Window, error) {
-	out, err := tmuxOutput("list-windows", "-t", tmuxSession,
+	out, err := tmuxOutput("list-windows", "-t", exact(tmuxSession),
 		"-F", "#{window_index}\t#{window_name}\t#{pane_current_path}")
 	if err != nil {
 		return nil, err
@@ -161,7 +166,7 @@ func listWindows(tmuxSession string) ([]Window, error) {
 
 // SendKeys sends text to a specific window, followed by Enter.
 func SendKeys(sessionName string, windowIndex int, text string) error {
-	target := fmt.Sprintf("%s:%d", SessionName(sessionName), windowIndex)
+	target := fmt.Sprintf("%s:%d", exact(SessionName(sessionName)), windowIndex)
 	if err := tmuxRun("send-keys", "-t", target, "-l", text); err != nil {
 		return err
 	}
@@ -170,7 +175,7 @@ func SendKeys(sessionName string, windowIndex int, text string) error {
 
 // CapturePaneOutput captures the visible pane content from a window.
 func CapturePaneOutput(sessionName string, windowIndex int, lines int) (string, error) {
-	target := fmt.Sprintf("%s:%d", SessionName(sessionName), windowIndex)
+	target := fmt.Sprintf("%s:%d", exact(SessionName(sessionName)), windowIndex)
 	return tmuxOutput("capture-pane", "-p", "-t", target, "-S", fmt.Sprintf("-%d", lines))
 }
 
@@ -180,23 +185,23 @@ func Attach(sessionName string) error {
 	if err != nil {
 		return ErrTmuxNotFound
 	}
-	return execSyscall(tmuxPath, []string{"tmux", "attach", "-t", SessionName(sessionName)})
+	return execSyscall(tmuxPath, []string{"tmux", "attach", "-t", exact(SessionName(sessionName))})
 }
 
 // KillSession kills an entire tmux session.
 func KillSession(sessionName string) error {
-	return tmuxRun("kill-session", "-t", SessionName(sessionName))
+	return tmuxRun("kill-session", "-t", exact(SessionName(sessionName)))
 }
 
 // KillWindow kills a specific window in a session.
 func KillWindow(sessionName string, windowIndex int) error {
-	target := fmt.Sprintf("%s:%d", SessionName(sessionName), windowIndex)
+	target := fmt.Sprintf("%s:%d", exact(SessionName(sessionName)), windowIndex)
 	return tmuxRun("kill-window", "-t", target)
 }
 
 // WindowCount returns the number of windows in a session.
 func WindowCount(sessionName string) (int, error) {
-	out, err := tmuxOutput("list-windows", "-t", SessionName(sessionName), "-F", "#{window_index}")
+	out, err := tmuxOutput("list-windows", "-t", exact(SessionName(sessionName)), "-F", "#{window_index}")
 	if err != nil {
 		return 0, err
 	}

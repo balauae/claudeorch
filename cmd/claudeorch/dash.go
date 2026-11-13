@@ -2909,10 +2909,14 @@ func histShortAge(t time.Time) string {
 }
 
 func shellQuoteDash(s string) string {
-	if strings.ContainsAny(s, " '\"\\$!") {
-		return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
+	// Anything outside a conservative safe set (letters, digits and
+	// _ @ % + = : , . / -) is single-quoted. The old list of "special"
+	// characters let ; | & ` ( ) < > newline and others through, and the
+	// text includes session IDs taken from file names.
+	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-") == "" {
+		return s
 	}
-	return s
+	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
 }
 
 type itermTabResultMsg struct{ err error }
